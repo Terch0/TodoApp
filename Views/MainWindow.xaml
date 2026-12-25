@@ -1,0 +1,121 @@
+<Window x:Class="TodoApp.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:TodoApp.ViewModels"
+        Title="To-Do List (MVVM)" Height="680" Width="960" MinHeight="500" MinWidth="720">
+
+    <Window.Resources>
+        <Style x:Key="RowStyle" TargetType="DataGridRow">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                    <Setter Property="Background" Value="#FFE3E3" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDueSoon}" Value="True">
+                    <Setter Property="Background" Value="#FFF6D8" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                    <Setter Property="Opacity" Value="0.55" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- due-soon banner -->
+            <RowDefinition Height="Auto" /> <!-- input form -->
+            <RowDefinition Height="Auto" /> <!-- filter/sort/export toolbar -->
+            <RowDefinition Height="*" />    <!-- task list -->
+            <RowDefinition Height="Auto" /> <!-- status bar -->
+        </Grid.RowDefinitions>
+
+        <!-- Due-soon reminder banner -->
+        <Border Grid.Row="0" Background="#FFF6D8" BorderBrush="#E0C040" BorderThickness="1"
+                Padding="8" Margin="0,0,0,8"
+                Visibility="{Binding DueSoonBanner, Converter={StaticResource StringToVisibility}, FallbackValue=Collapsed}">
+            <TextBlock Text="{Binding DueSoonBanner}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Add / edit form -->
+        <GroupBox Grid.Row="1" Header="Задача" Padding="8" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,4">
+                    <TextBlock Text="Название" FontSize="11" Foreground="Gray" />
+                    <TextBox Text="{Binding InputTitle, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,4">
+                    <TextBlock Text="Срок выполнения" FontSize="11" Foreground="Gray" />
+                    <DatePicker SelectedDate="{Binding InputDueDate}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,8,4">
+                    <TextBlock Text="Описание" FontSize="11" Foreground="Gray" />
+                    <TextBox Text="{Binding InputDescription, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" Height="50" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,8,4">
+                    <Button Content="Добавить" Command="{Binding AddTaskCommand}" Padding="10,4" Margin="0,0,0,4" />
+                    <Button Content="Сохранить изменения" Command="{Binding UpdateTaskCommand}" Padding="10,4" Margin="0,0,0,4" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                    <Button Content="Удалить" Command="{Binding DeleteTaskCommand}" Padding="10,4" Margin="0,0,0,4" />
+                    <Button Content="Очистить форму" Command="{Binding ClearFormCommand}" Padding="10,4" />
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Toolbar: filter / sort / export -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Фильтр:" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Button Content="Все" Margin="0,0,4,0" Padding="8,3"
+                    Command="{Binding SetFilterCommand}" CommandParameter="All" />
+            <Button Content="Выполненные" Margin="0,0,4,0" Padding="8,3"
+                    Command="{Binding SetFilterCommand}" CommandParameter="Completed" />
+            <Button Content="Невыполненные" Margin="0,0,16,0" Padding="8,3"
+                    Command="{Binding SetFilterCommand}" CommandParameter="Incomplete" />
+
+            <Button Content="Сортировать по сроку" Margin="0,0,4,0" Padding="8,3"
+                    Command="{Binding SortByDueDateCommand}" />
+            <Button Content="Отметить выполненной / невыполненной" Margin="0,0,4,0" Padding="8,3"
+                    Command="{Binding ToggleCompleteCommand}" />
+            <Button Content="Экспорт в CSV" Padding="8,3"
+                    Command="{Binding ExportCsvCommand}" />
+        </StackPanel>
+
+        <!-- Task list -->
+        <DataGrid Grid.Row="3" ItemsSource="{Binding Tasks}" SelectedItem="{Binding SelectedTask}"
+                  AutoGenerateColumns="False" IsReadOnly="False"
+                  CanUserAddRows="False" CanUserDeleteRows="False"
+                  SelectionMode="Single" SelectionUnit="FullRow"
+                  RowStyle="{StaticResource RowStyle}">
+            <DataGrid.Columns>
+                <DataGridCheckBoxColumn Header="Готово" Binding="{Binding IsCompleted, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                <DataGridTextColumn Header="Название" Binding="{Binding Title}" Width="1.5*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="2*" IsReadOnly="True" />
+                <DataGridTextColumn Header="Срок" Binding="{Binding DueDate, StringFormat=dd.MM.yyyy}" Width="100" IsReadOnly="True" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Status bar -->
+        <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Foreground="#227722" Margin="0,8,0,0" TextWrapping="Wrap" />
+    </Grid>
+</Window>
